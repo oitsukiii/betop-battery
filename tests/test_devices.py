@@ -28,6 +28,21 @@ def _kp20():
     return descriptors["betop-kp20"]
 
 
+# 鲲鹏70 实测抓到的帧（VID 20BC / PID 5130，2.4G 接收器，Windows 11 26H2）
+# 用电池：36%，byte[4] = 0x50（低 4 位 0，未充电）
+KP70_SAMPLE_DISCHARGING = bytes([0x02, 0x15, 0x24, 0x00, 0x50, 0x01, 0x00, 0xF0, 0x0F, 0x01, 0x00, 0x49, 0x99, 0xE7] + [0] * 18)
+# 插线充电：47%，byte[4] = 0x51（低 4 位 1，充电中）
+KP70_SAMPLE_CHARGING = bytes([0x02, 0x15, 0x2F, 0x00, 0x51, 0x01, 0x00, 0xF0, 0x0F, 0x01, 0x00, 0x93, 0x25, 0xE7] + [0] * 18)
+
+
+def _kp70():
+    """取出内置的鲲鹏70 描述（不存在则跳过相关测试）。"""
+    descriptors = {d.id: d for d in load_descriptors(DEVICES_DIR)}
+    if "betop-kp70" not in descriptors:
+        pytest.skip("缺少 betop-kp70.json")
+    return descriptors["betop-kp70"]
+
+
 # ---------------------------------------------------------------------------
 # 描述文件解析
 # ---------------------------------------------------------------------------
@@ -96,6 +111,36 @@ def test_kp20_discharging_frame():
     values = desc.extract(frame)
     assert values["battery_percent"] == 0x37 == 55
     assert values["charging"] is False
+
+
+def test_kp70_discharging_frame():
+    """鲲鹏70 用电池时的实测帧：电量 0x24 = 36%，未充电。"""
+    desc = _kp70()
+    frame = parse_frame(KP70_SAMPLE_DISCHARGING)
+    assert frame is not None
+    values = desc.extract(frame)
+    assert values["battery_percent"] == 0x24 == 36
+    assert values["charging"] is False
+
+
+def test_kp70_charging_frame():
+    """鲲鹏70 插线充电时的实测帧：电量 0x2F = 47%，byte[4]=0x51 → 充电中。"""
+    desc = _kp70()
+    frame = parse_frame(KP70_SAMPLE_CHARGING)
+    assert frame is not None
+    values = desc.extract(frame)
+    assert values["battery_percent"] == 0x2F == 47
+    assert values["charging"] is True
+
+
+def test_kp70_matches_its_own_vid_pid():
+    """鲲鹏70 只按自己的 PID 匹配，不会误认成鲲鹏20。"""
+    descriptors = {d.id: d for d in load_descriptors(DEVICES_DIR)}
+    if "betop-kp70" not in descriptors:
+        pytest.skip("缺少 betop-kp70.json")
+    kp70 = descriptors["betop-kp70"]
+    assert kp70.match.vendor_id == 0x20BC
+    assert kp70.match.product_id == 0x5130
 
 
 def test_charging_mask_ignores_high_nibble():
