@@ -1,0 +1,42 @@
+{
+  "id": "betop-kp70",
+  "name": "北通鲲鹏70 (BTP-KP70A)",
+  "name_en": "BETOP Kunpeng 70 (BTP-KP70A)",
+  "notes": "已在 Windows 11 26H2 + 2.4G 接收器（USB\\VID_20BC&PID_5130）实测：电量与充电状态均正确。协议与鲲鹏20 (PID 0x5191) 完全同构——同一条 02 15 查询、同一个 byte[2] 电量、同一个 byte[4]&0x0F 充电位，仅接收器 PID 不同。注意：接收器上电初期会短暂以 VID 20DD&PID_5130 出现且不应答，等它变成 20BC 后再读。",
+  "match": {
+    "vendor_id": "0x20BC",
+    "product_id": "0x5130",
+    "usage_page": "0xFF00",
+    "usage": "0x0003",
+    "product_string_contains": "BTP-KP70"
+  },
+  "query": {
+    "report_id": "0x02",
+    "header": "0x15",
+    "write_lengths": [
+      64,
+      32,
+      16
+    ]
+  },
+  "reply_header": "0x15",
+  "fields": {
+    "battery_percent": {
+      "offset": 2,
+      "type": "uint8"
+    },
+    "charging": {
+      "offset": 4,
+      "type": "uint8",
+      "mask": "0x0F",
+      "boolean": true
+    }
+  },
+  "tested": {
+    "os": "Windows 11 26H2 (10.0.26300.9974)",
+    "connection": "2.4G 接收器",
+    "date": "2026-12-01",
+    "sample_frame": "02 15 24 00 50 01 00 F0 0F 01 00 49 99 E7 00 00 00 00 00 00 00 ...",
+    "sample_value": "插线前 36% 未充电（byte[4]=0x50）；插线后 byte[4]=0x51 充电中，电量快速攀升 47→49%"
+  }
+}
